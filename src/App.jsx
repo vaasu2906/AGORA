@@ -1,0 +1,175 @@
+import React, { useEffect, useState } from "react"; 
+import { Routes, Route, Navigate, Outlet } from "react-router-dom"; 
+
+import Navbar from "./components/Navbar"; 
+import Login from "./components/Login"; 
+import Register from "./components/Register"; 
+import Herosection from "./components/Herosection"; 
+import Features from "./components/Features"; 
+import How from "./components/How"; 
+import EventsLanding from "./components/Events"; 
+import Faq from "./components/Faq"; 
+import FaqHeader from "./components/FaqHeader"; 
+import Footer from "./components/Footer"; 
+import Cursor from "./components/Cursor"; 
+import ScoreCard from "./components/ScoreCard"; 
+import BG from "./assets/bg.jpg"; 
+
+/* USER DASHBOARD */
+import DashboardLayout from "./dashboard/User_Dashboard/DashboardLayout"; 
+import Overview from "./dashboard/User_Dashboard/pages/Overview"; 
+import Blogs from "./dashboard/User_Dashboard/pages/Blogs"; 
+import SingleBlog from "./dashboard/User_Dashboard/pages/SingleBlog";  
+import MyBlogs from "./dashboard/User_Dashboard/pages/MyBlogs"; 
+import Events from "./dashboard/User_Dashboard/pages/Events"; 
+import Settings from "./dashboard/User_Dashboard/pages/Settings"; 
+import Analytics from "./dashboard/User_Dashboard/pages/Analytics"; 
+import Help from "./dashboard/User_Dashboard/pages/Help"; 
+import SingleEvent from "./dashboard/User_Dashboard/pages/SingleEvent"; 
+import UserMeetings from "./dashboard/User_Dashboard/pages/Meeting"; // Verified file: Meeting.jsx
+
+/* ADMIN DASHBOARD */
+import AdminLayout from "./dashboard/Admin_Dashboard/AdminLayout"; 
+import AdminDashboard from "./dashboard/Admin_Dashboard/pages/AdminDashboard"; 
+import ManageBlogs from "./dashboard/Admin_Dashboard/pages/ManageBlogs"; 
+import BlogReview from "./dashboard/Admin_Dashboard/pages/BlogReview"; 
+import ManageUsers from "./dashboard/Admin_Dashboard/pages/ManageUsers"; 
+import CreateEvent from "./dashboard/Admin_Dashboard/pages/CreateEvent"; 
+import ManageEvents from "./dashboard/Admin_Dashboard/pages/ManageEvents"; 
+import AdminMeetings from "./dashboard/Admin_Dashboard/pages/AdminMeeting"; // Verified file: AdminMeeting.jsx
+
+/* PROTECTED ROUTE */
+import ProtectedRoute from "./components/ProtectedRoute"; 
+
+function App() {
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user")); 
+    } catch {
+      return null; 
+    }
+  });
+
+  useEffect(() => {
+    const handleStorageChange = () => {
+      try {
+        const updatedUser = JSON.parse(localStorage.getItem("user")); 
+        setUser(updatedUser); 
+      } catch {
+        setUser(null); 
+      }
+    };
+
+    window.addEventListener("storage", handleStorageChange); 
+    return () => window.removeEventListener("storage", handleStorageChange); 
+  }, []);
+
+  return (
+    <>
+      <Cursor />
+      <Routes>
+        {/* AUTHENTICATION ROUTES */}
+        <Route
+          path="/login"
+          element={
+            !user ? (
+              <Login />
+            ) : user.role === "admin" ? (
+              <Navigate to="/admin" replace />
+            ) : (
+              <Navigate to="/dashboard" replace />
+            )
+          }
+        />
+
+        <Route
+          path="/register"
+          element={
+            !user ? (
+              <Register />
+            ) : user.role === "admin" ? (
+              <Navigate to="/admin" replace />
+            ) : (
+              <Navigate to="/dashboard" replace />
+            )
+          }
+        />
+
+        {/* USER DASHBOARD ROUTING */}
+        <Route
+          path="/dashboard/*"
+          element={
+            <ProtectedRoute role="user">
+              <DashboardLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Overview />} />
+          <Route path="blogs" element={<Blogs />} />
+          <Route path="blogs/:id" element={<SingleBlog />} /> 
+          <Route path="myblogs" element={<MyBlogs />} />
+          <Route path="events" element={<Events />} /> 
+          <Route path="events/:id" element={<SingleEvent />} /> 
+          <Route path="meetings" element={<UserMeetings />} /> 
+          <Route path="settings" element={<Settings />} />
+          <Route path="analytics" element={<Analytics />} />
+          <Route path="help" element={<Help />} />
+        </Route>
+
+        {/* ADMIN DASHBOARD ROUTING */}
+        <Route
+          path="/admin/*"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<AdminDashboard />} />
+
+          {/* Blogs Nested Routes */}
+          <Route path="blogs" element={<Outlet />}>
+            <Route index element={<ManageBlogs />} />
+            <Route path=":id" element={<BlogReview />} />
+          </Route>
+
+          <Route path="users" element={<ManageUsers />} />
+          <Route path="create-event" element={<CreateEvent />} /> 
+          <Route path="manage-events" element={<ManageEvents />} />
+          <Route path="meetings" element={<AdminMeetings />} /> 
+        </Route>
+
+        {/* PUBLIC LANDING PAGE */}
+        <Route
+          path="/"
+          element={
+            <div
+              className="min-h-screen bg-cover bg-center relative"
+              style={{ backgroundImage: `url(${BG})` }}
+            >
+              <div className="absolute inset-0 bg-white/70"></div>
+              <div className="relative z-10">
+                <Navbar />
+                <div className="max-w-7xl mx-auto pt-20 px-6">
+                  <Herosection />
+                  <Features />
+                  <How />
+                  <EventsLanding />
+                  <ScoreCard />
+                  <FaqHeader />
+                  <Faq />
+                  <Footer />
+                </div>
+              </div>
+            </div>
+          }
+        />
+
+        {/* GLOBAL FALLBACK */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
+  );
+}
+
+export default App;
