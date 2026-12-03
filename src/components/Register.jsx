@@ -4,7 +4,8 @@ import { FaLinkedin } from "react-icons/fa6";
 import { MdOutlineMailOutline, MdOutlinePersonOutline } from "react-icons/md";
 import { RiLockPasswordLine } from "react-icons/ri";
 import { Link, useNavigate } from "react-router-dom";
-import api from "../lib/api";
+import api, { formatApiError, setStoredAuth } from "../lib/api";
+import { navigateByRole, signInWithGoogle } from "../lib/googleAuth";
 import { AuthShell, IconButton, IconInput } from "./AuthShell";
 
 function Register() {
@@ -14,6 +15,7 @@ function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
@@ -35,19 +37,44 @@ function Register() {
         password,
       });
 
-      setSuccessMsg(data.message || "Account created! Redirecting to login...");
-      setTimeout(() => navigate("/login"), 900);
+      if (data.token && data.user) {
+        const cleanUser = {
+          ...data.user,
+          role: (data.user.role || "user").trim().toLowerCase(),
+        };
+        setStoredAuth(data.token, cleanUser);
+        setSuccessMsg(data.message || "Account created! Entering AGORA...");
+        setTimeout(() => navigateByRole(navigate, cleanUser), 600);
+      } else {
+        setSuccessMsg(data.message || "Account created! Redirecting to login...");
+        setTimeout(() => navigate("/login"), 900);
+      }
     } catch (error) {
-      setErrorMsg(
-        error.response?.data?.message || "Server Error: Ensure backend is running on port 4005."
-      );
+      setErrorMsg(formatApiError(error, "Registration failed"));
     } finally {
       setLoading(false);
     }
   };
 
+  const handleGoogleSignUp = async () => {
+    setErrorMsg("");
+    setSuccessMsg("");
+    try {
+      setGoogleLoading(true);
+      const cleanUser = await signInWithGoogle();
+      setSuccessMsg("Signed in with Google! Redirecting...");
+      setTimeout(() => navigateByRole(navigate, cleanUser), 500);
+    } catch (error) {
+      setErrorMsg(
+        error?.response ? formatApiError(error, "Google Sign-In failed") : error.message
+      );
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
   const handleUnsupportedOAuth = (provider) => {
-    setErrorMsg(`${provider} OAuth is not configured on this server. Please register with your email and password.`);
+    setErrorMsg(`${provider} OAuth is not enabled. Use Google Sign-In or Email & Password below.`);
   };
 
   return (
@@ -56,7 +83,10 @@ function Register() {
       subtitle="Join the AGORA debating society and lead the conversation."
     >
       <div className="flex gap-x-5 mt-8">
-        <IconButton text="Google" onClick={() => handleUnsupportedOAuth("Google")}>
+        <IconButton
+          text={googleLoading ? "Connecting..." : "Google"}
+          onClick={handleGoogleSignUp}
+        >
           <FcGoogle />
         </IconButton>
         <IconButton text="LinkedIn" onClick={() => handleUnsupportedOAuth("LinkedIn")}>
@@ -116,7 +146,7 @@ function Register() {
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || googleLoading}
           className="bg-[#a82a33] text-white w-full py-4 mt-8 rounded-xl font-black text-lg hover:bg-[#8b2229] transition-all active:scale-95 shadow-lg shadow-[#a82a33]/20 disabled:opacity-50"
         >
           {loading ? "CREATING ACCOUNT..." : "SIGN UP"}

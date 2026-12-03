@@ -12,7 +12,6 @@ import EventsLanding from "./components/Events";
 import Faq from "./components/Faq";
 import FaqHeader from "./components/FaqHeader";
 import Footer from "./components/Footer";
-import Cursor from "./components/Cursor";
 import ScoreCard from "./components/ScoreCard";
 import BG from "./assets/bg.jpg";
 
@@ -65,9 +64,27 @@ function App() {
     };
   }, []);
 
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const total = doc.scrollHeight - doc.clientHeight;
+      setScrollProgress(total > 0 ? Math.min(100, (window.scrollY / total) * 100) : 0);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
     <>
-      <Cursor />
+      {scrollProgress > 0 && (
+        <div
+          aria-hidden="true"
+          className="fixed top-0 left-0 h-[3px] bg-gradient-to-r from-[#a82a33] via-purple-500 to-indigo-500 z-[9999] pointer-events-none transition-[width] duration-75"
+          style={{ width: `${scrollProgress}%` }}
+        />
+      )}
 
       <Routes>
 

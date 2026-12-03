@@ -1,6 +1,19 @@
 import axios from "axios";
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:4005";
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:4005").replace(/\/+$/, "");
+
+export function formatApiError(error, fallbackPrefix = "Request failed") {
+  const serverMsg = error?.response?.data?.message || error?.response?.data?.error;
+  if (serverMsg) return serverMsg;
+
+  if (import.meta.env.PROD && !import.meta.env.VITE_API_URL) {
+    return `${fallbackPrefix}: Backend API URL (VITE_API_URL) is not configured on this deployment.`;
+  }
+  if (!import.meta.env.VITE_API_URL) {
+    return `${fallbackPrefix}. Ensure the local backend server is running on ${API_BASE_URL}.`;
+  }
+  return `${fallbackPrefix}: Could not reach backend (${API_BASE_URL}). If hosted on Render free tier, wait ~30s for wake-up and verify server/CORS status.`;
+}
 
 const api = axios.create({
   baseURL: API_BASE_URL,

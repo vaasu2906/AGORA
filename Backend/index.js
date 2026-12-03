@@ -27,6 +27,7 @@ app.use(cors({
     if (
       !origin ||
       /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ||
+      /^https:\/\/agora(-[a-z0-9-]+)*\.vercel\.app$/.test(origin) ||
       allowedOrigins.includes(origin)
     ) {
       return callback(null, true);

@@ -4,7 +4,8 @@ import { FaLinkedin } from "react-icons/fa6";
 import { MdOutlineMailOutline } from "react-icons/md";
 import { RiLockPasswordLine } from "react-icons/ri";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import api, { setStoredAuth } from "../lib/api";
+import api, { formatApiError, setStoredAuth } from "../lib/api";
+import { navigateByRole, signInWithGoogle } from "../lib/googleAuth";
 import { AuthShell, IconButton, IconInput } from "./AuthShell";
 
 function Login() {
@@ -14,7 +15,10 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  const fromPath = location.state?.from?.pathname;
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -27,7 +31,10 @@ function Login() {
 
     try {
       setLoading(true);
-      const { data } = await api.post("/api/auth/login", { email, password });
+      const { data } = await api.post("/api/auth/login", {
+        email: email.trim(),
+        password,
+      });
 
       const cleanUser = {
         ...data.user,
@@ -35,24 +42,31 @@ function Login() {
       };
 
       setStoredAuth(data.token, cleanUser);
-
-      const fromPath = location.state?.from?.pathname;
-      if (cleanUser.role === "admin") {
-        navigate(fromPath?.startsWith("/admin") ? fromPath : "/admin", { replace: true });
-      } else {
-        navigate(fromPath && !fromPath.startsWith("/admin") ? fromPath : "/dashboard", { replace: true });
-      }
+      navigateByRole(navigate, cleanUser, fromPath);
     } catch (error) {
-      setErrorMsg(
-        error.response?.data?.message || "Unable to login. Ensure the backend server is running on port 4005."
-      );
+      setErrorMsg(formatApiError(error, "Unable to login"));
     } finally {
       setLoading(false);
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setErrorMsg("");
+    try {
+      setGoogleLoading(true);
+      const cleanUser = await signInWithGoogle();
+      navigateByRole(navigate, cleanUser, fromPath);
+    } catch (error) {
+      setErrorMsg(
+        error?.response ? formatApiError(error, "Google Sign-In failed") : error.message
+      );
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
   const handleUnsupportedOAuth = (provider) => {
-    setErrorMsg(`${provider} OAuth is not configured on this server. Please login using your email and password.`);
+    setErrorMsg(`${provider} OAuth is not enabled. Use Google Sign-In or Email & Password below.`);
   };
 
   return (
@@ -61,7 +75,10 @@ function Login() {
       subtitle="Login to continue debating and leading the conversation."
     >
       <div className="flex gap-x-5 mt-8">
-        <IconButton text="Google" onClick={() => handleUnsupportedOAuth("Google")}>
+        <IconButton
+          text={googleLoading ? "Connecting..." : "Google"}
+          onClick={handleGoogleSignIn}
+        >
           <FcGoogle />
         </IconButton>
         <IconButton text="LinkedIn" onClick={() => handleUnsupportedOAuth("LinkedIn")}>
@@ -107,7 +124,7 @@ function Login() {
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || googleLoading}
           className="bg-[#a82a33] text-white w-full py-4 mt-8 rounded-xl font-black text-lg hover:bg-[#8b2229] transition-all active:scale-95 shadow-lg shadow-[#a82a33]/20 disabled:opacity-50"
         >
           {loading ? "LOGGING IN..." : "LOGIN"}

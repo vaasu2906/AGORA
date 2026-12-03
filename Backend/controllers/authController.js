@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { OAuth2Client } from 'google-auth-library';
 import User from '../models/User.js';
 import Blog from '../models/Blog.js';
 import Event from '../models/Event.js';
@@ -33,8 +34,33 @@ const formatUserResponse = (user, stats = null) => ({
   role: user.role,
   avatar: user.avatar || '',
   bio: user.bio || '',
+  authProvider: user.authProvider || 'local',
   ...(stats ? { stats } : {}),
 });
+
+const issueAuthPayload = async (user) => {
+  const token = jwt.sign(
+    {
+      id: user._id,
+      username: user.username,
+      email: user.email,
+      role: user.role,
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: '24h' }
+  );
+  const stats = await buildUserStats(user);
+  return { token, user: formatUserResponse(user, stats) };
+};
+
+export const getAuthConfig = (req, res) => {
+  const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+  res.status(200).json({
+    success: true,
+    googleEnabled: Boolean(googleClientId),
+    googleClientId,
+  });
+};
 
 export const signup = async (req, res) => {
   try {
@@ -57,14 +83,17 @@ export const signup = async (req, res) => {
       username: username.trim(),
       email: normalizedEmail,
       password: hashedPassword,
+      authProvider: 'local',
       role,
     });
 
     await user.save();
+    const authPayload = await issueAuthPayload(user);
 
     res.status(201).json({
       success: true,
-      message: `User registered successfully as ${role}`,
+      message: `Account created successfully as ${role}`,
+      ...authPayload,
     });
   } catch (err) {
     console.error('Signup Error:', err);
@@ -86,33 +115,119 @@ export const login = async (req, res) => {
       return res.status(401).json({ message: 'User not found' });
     }
 
+    if (!user.password) {
+      return res.status(401).json({
+        message: 'This account uses Google Sign-In. Click Google above to sign in.',
+      });
+    }
+
     const match = await bcrypt.compare(password, user.password);
     if (!match) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
-    const token = jwt.sign(
-      {
-        id: user._id,
-        username: user.username,
-        email: user.email,
-        role: user.role,
-      },
-      process.env.JWT_SECRET,
-      { expiresIn: '24h' }
-    );
-
-    const stats = await buildUserStats(user);
+    const authPayload = await issueAuthPayload(user);
 
     res.status(200).json({
       success: true,
       message: 'Welcome back to AGORA',
-      token,
-      user: formatUserResponse(user, stats),
+      ...authPayload,
     });
   } catch (err) {
     console.error('Login Error:', err);
     res.status(500).json({ message: 'Server error during login' });
+  }
+};
+
+export const googleLogin = async (req, res) => {
+  try {
+    const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    if (!googleClientId) {
+      return res.status(503).json({
+        message: 'Google Sign-In is not configured on backend yet. Set GOOGLE_CLIENT_ID in Backend environment variables.',
+      });
+    }
+
+    const { credential, accessToken } = req.body || {};
+    if (!credential && !accessToken) {
+      return res.status(400).json({ message: 'Google credential or access token is required.' });
+    }
+
+    const oauthClient = new OAuth2Client(googleClientId);
+    let profile = null;
+
+    if (credential) {
+      const ticket = await oauthClient.verifyIdToken({
+        idToken: credential,
+        audience: googleClientId,
+      });
+      const payload = ticket.getPayload();
+      profile = {
+        sub: payload?.sub,
+        email: payload?.email,
+        emailVerified: Boolean(payload?.email_verified),
+        name: payload?.name,
+        picture: payload?.picture,
+      };
+    } else {
+      const tokenInfo = await oauthClient.getTokenInfo(accessToken);
+      if (tokenInfo.aud !== googleClientId) {
+        return res.status(401).json({ message: 'Google token audience mismatch.' });
+      }
+      const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!userInfoRes.ok) {
+        return res.status(401).json({ message: 'Failed to verify Google user profile.' });
+      }
+      const info = await userInfoRes.json();
+      profile = {
+        sub: info.sub,
+        email: info.email || tokenInfo.email,
+        emailVerified: Boolean(info.email_verified ?? tokenInfo.email_verified),
+        name: info.name,
+        picture: info.picture,
+      };
+    }
+
+    if (!profile?.email || !profile.emailVerified || !profile.sub) {
+      return res.status(401).json({ message: 'Verified Google email account is required.' });
+    }
+
+    const normalizedEmail = profile.email.trim().toLowerCase();
+    let user = await User.findOne({
+      $or: [{ googleId: profile.sub }, { email: normalizedEmail }],
+    });
+
+    if (user) {
+      if (!user.googleId) user.googleId = profile.sub;
+      if (!user.avatar && profile.picture) user.avatar = profile.picture;
+      user.authProvider = user.password ? 'both' : 'google';
+      await user.save();
+    } else {
+      const role = normalizedEmail === 'vasusinghal2906@gmail.com' ? 'admin' : 'user';
+      user = new User({
+        username: (profile.name || normalizedEmail.split('@')[0]).trim(),
+        email: normalizedEmail,
+        googleId: profile.sub,
+        authProvider: 'google',
+        avatar: profile.picture || '',
+        role,
+      });
+      await user.save();
+    }
+
+    const authPayload = await issueAuthPayload(user);
+
+    res.status(200).json({
+      success: true,
+      message: 'Signed in with Google',
+      ...authPayload,
+    });
+  } catch (err) {
+    console.error('Google Auth Error:', err);
+    res.status(401).json({ message: 'Google verification failed. Please try again.' });
   }
 };
 

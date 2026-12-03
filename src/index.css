@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+  scroll-behavior: smooth;
+}
+
+::selection {
+  background-color: rgba(168, 42, 51, 0.2);
+  color: inherit;
+}
+
 @keyframes starMove {
   0% {
     transform: translateY(0);
