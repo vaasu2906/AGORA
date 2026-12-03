@@ -3,11 +3,11 @@ import { FaInstagram } from "react-icons/fa6";
 
 function Herosection() {
   return (
-    <section className="relative min-h-[80vh] flex items-center justify-center text-center overflow-hidden">
+    <section id="home" className="relative min-h-[80vh] flex items-center justify-center text-center overflow-hidden">
       
       {/* CONTENT */}
       
-      <div className="relative z-10 flex flex-col items-center px-4 pt-15">
+      <div className="relative z-10 flex flex-col items-center px-4 pt-16">
 
         {/* ICON + TITLE */}
         <div className="flex items-center gap-3 mb-6 px-5 py-2 border border-stone-400/60 rounded-full bg-white/40 backdrop-blur-md">
@@ -18,7 +18,7 @@ function Herosection() {
         </div>
 
         {/* MAIN TAGLINE */}
-        <h2 className="text-4xl sm:text-5xl lg:text-5.5xl font-semibold leading-tight">
+        <h2 className="text-4xl sm:text-5xl lg:text-6xl font-semibold leading-tight">
           Where{" "}
           <span className="text-orange-600">
             “because I said so”
@@ -57,7 +57,7 @@ function Herosection() {
         </div>
 
         {/* ABOUT AGORA PREVIEW */}
-        <div className="flex items-center gap-3 mt-16 mb-4 px-5 py-2 border border-stone-400/60 rounded-full bg-white/40 backdrop-blur-md">
+        <div id="about" className="flex items-center gap-3 mt-16 mb-4 px-5 py-2 border border-stone-400/60 rounded-full bg-white/40 backdrop-blur-md">
           <TbPodium className="text-3xl text-orange-600" />
           <h2 className="font-bold text-lg tracking-wide">
             About Agora

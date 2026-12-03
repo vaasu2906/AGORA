@@ -1,90 +1,99 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
-import { Calendar, MapPin, Ticket, ExternalLink, Clock } from "lucide-react";
+import React from "react";
+import { Link } from "react-router-dom";
+import { BookOpen, Video, Bot, Calendar, MessageSquare, Instagram } from "lucide-react";
 
-function Events() {
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchEvents = async () => {
-      try {
-        const res = await axios.get("http://localhost:4005/api/events");
-        setEvents(res.data);
-      } catch (err) {
-        console.error("Error fetching events:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchEvents();
-  }, []);
-
-  if (loading) return <div className="text-white p-10 font-mono italic">LOADING AGORA EVENTS...</div>;
+function Help() {
+  const guides = [
+    {
+      title: "Submitting Community Blogs",
+      desc: "Write and preview your article in My Blogs. Submissions stay in Pending state until approved by the Executive Board.",
+      link: "/dashboard/myblogs",
+      cta: "Open Blog Editor",
+      icon: <BookOpen className="text-rose-500" size={22} />,
+    },
+    {
+      title: "Joining Live Briefings",
+      desc: "Open Meetings to enter the admission lobby of any live session. Once the host admits you, your audio/video room opens automatically.",
+      link: "/dashboard/meetings",
+      cta: "Go to Meetings",
+      icon: <Video className="text-indigo-500" size={22} />,
+    },
+    {
+      title: "AI Debate Partner",
+      desc: "Practice Motions and rebuttals 24/7 in the AI Practice Arena with structured counter-arguments.",
+      link: "/dashboard/ai-practice",
+      cta: "Launch AI Arena",
+      icon: <Bot className="text-emerald-500" size={22} />,
+    },
+    {
+      title: "Events & Tournaments",
+      desc: "Browse upcoming AGORA rounds, register in-app, and open the Tabbycat Scoreboard for live tournament standings.",
+      link: "/dashboard/events",
+      cta: "Browse Events",
+      icon: <Calendar className="text-amber-500" size={22} />,
+    },
+  ];
 
   return (
-    <div className="p-8 text-white min-h-screen">
-      <header className="mb-12">
-        <h1 className="text-5xl font-black italic uppercase tracking-tighter">Live Events</h1>
-        <p className="text-blue-400 font-mono text-sm tracking-[0.3em] mt-2">SOCIETY ROUNDS & SESSIONS</p>
+    <div className="p-4 md:p-8 text-white max-w-5xl mx-auto space-y-8">
+      <header>
+        <h1 className="text-4xl font-black italic uppercase tracking-tighter">Help & Guide</h1>
+        <p className="text-gray-400 text-sm mt-2">
+          Everything you need to navigate the AGORA Debating Society platform.
+        </p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-        {events.map((event) => (
-          <div key={event._id} className="bg-white/5 border border-white/10 rounded-[40px] overflow-hidden group hover:border-blue-500/50 transition-all duration-500 hover:shadow-2xl hover:shadow-blue-500/10">
-            {/* Poster Section */}
-            <div className="h-60 w-full relative overflow-hidden">
-              <img 
-                src={event.poster || "https://via.placeholder.com/400x300?text=AGORA+EVENT"} 
-                alt={event.title} 
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-              />
-              <div className="absolute top-5 right-5 bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-white/10">
-                <span className="flex items-center gap-2 text-xs font-bold text-blue-400 italic">
-                  <Ticket size={14} /> {event.price || "Free"}
-                </span>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {guides.map((g) => (
+          <div
+            key={g.title}
+            className="bg-white/5 border border-white/10 rounded-3xl p-7 flex flex-col justify-between gap-6"
+          >
+            <div>
+              <div className="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center mb-4">
+                {g.icon}
               </div>
+              <h2 className="text-xl font-bold mb-2">{g.title}</h2>
+              <p className="text-gray-400 text-sm leading-relaxed">{g.desc}</p>
             </div>
-
-            {/* Content Section */}
-            <div className="p-8 space-y-4">
-              <h2 className="text-2xl font-black uppercase tracking-tight leading-none">{event.title}</h2>
-              
-              <div className="space-y-2 text-gray-400 text-sm font-medium">
-                <div className="flex items-center gap-3">
-                  <Calendar size={16} className="text-blue-500" />
-                  <span>{new Date(event.date).toLocaleDateString()}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Clock size={16} className="text-blue-500" />
-                  <span>{new Date(event.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <MapPin size={16} className="text-blue-500" />
-                  <span>{event.venue || "ABES Engineering College"}</span>
-                </div>
-              </div>
-
-              <p className="text-gray-500 text-sm line-clamp-3 leading-relaxed italic">
-                {event.description}
-              </p>
-
-              <div className="pt-4">
-                <a 
-                  href={event.registrationLink} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="w-full bg-white text-black py-4 rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-blue-500 hover:text-white transition-all active:scale-95"
-                >
-                  Register Now <ExternalLink size={14} />
-                </a>
-              </div>
-            </div>
+            <Link
+              to={g.link}
+              className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-white/10 hover:bg-white text-white hover:text-black font-bold text-xs uppercase tracking-widest transition"
+            >
+              {g.cta}
+            </Link>
           </div>
         ))}
+      </div>
+
+      <div className="bg-white/5 border border-white/10 rounded-3xl p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div>
+          <h3 className="text-lg font-bold">Need direct support from the Executive Board?</h3>
+          <p className="text-gray-400 text-sm mt-1">
+            Reach out via WhatsApp or Instagram for adjudication or account help.
+          </p>
+        </div>
+        <div className="flex gap-3">
+          <a
+            href="https://wa.me/7017641954"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold uppercase tracking-wider"
+          >
+            <MessageSquare size={16} /> WhatsApp
+          </a>
+          <a
+            href="https://www.instagram.com/abesec.agora/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold uppercase tracking-wider"
+          >
+            <Instagram size={16} /> Instagram
+          </a>
+        </div>
       </div>
     </div>
   );
 }
 
-export default Events;
+export default Help;

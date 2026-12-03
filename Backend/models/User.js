@@ -23,6 +23,20 @@ const userSchema = new mongoose.Schema(
       enum: ["user", "admin"],
       default: "user",
     },
+    avatar: {
+      type: String,
+      default: "",
+    },
+    bio: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    stats: {
+      debatesAttended: { type: Number, default: 0 },
+      winRate: { type: Number, default: 0 },
+      points: { type: Number, default: 0 },
+    },
   },
   { timestamps: true }
 );

@@ -1,27 +1,47 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import DarkBackground from "../../components/DarkBackground";
+import api, { getStoredUser, setStoredAuth } from "../../lib/api";
 
 function DashboardLayout() {
-  // Pulling user from localStorage as you've set it up
-  const user = JSON.parse(localStorage.getItem("user")) || { 
-    name: "Vasu Singhal", 
-    email: "vasusinghal2906@gmail.com" 
-  };
+  const [user, setUser] = useState(() => getStoredUser() || { username: "Member", email: "" });
+
+  useEffect(() => {
+    let active = true;
+    const syncProfile = async () => {
+      try {
+        const { data } = await api.get("/api/auth/me");
+        if (active && data?.user) {
+          setUser(data.user);
+          setStoredAuth(null, data.user);
+        }
+      } catch {
+        // Fallback to localStorage user if offline
+      }
+    };
+    syncProfile();
+
+    const handleStorageSync = () => {
+      const latest = getStoredUser();
+      if (latest) setUser(latest);
+    };
+    window.addEventListener("local-storage-update", handleStorageSync);
+
+    return () => {
+      active = false;
+      window.removeEventListener("local-storage-update", handleStorageSync);
+    };
+  }, []);
 
   return (
     <div className="relative min-h-screen">
       <DarkBackground />
       <div className="flex relative z-10">
-        {/* The Sidebar needs the 'Events' link added inside its own file */}
-        <Sidebar /> 
-        
-        {/* The ml-64 must match your Sidebar width */}
-        <main className="flex-1 ml-64 min-h-screen">
-          <div className="p-8 lg:p-12">
-            {/* This is where the Events.jsx content will appear */}
-            <Outlet context={{ user }} /> 
+        <Sidebar />
+        <main className="flex-1 md:ml-64 min-h-screen pt-14 md:pt-0">
+          <div className="p-6 lg:p-12">
+            <Outlet context={{ user, setUser }} />
           </div>
         </main>
       </div>

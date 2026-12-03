@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { MapPin, ArrowRight, Loader2, ImageOff, AlignLeft } from "lucide-react";
+import { MapPin, ArrowRight, Loader2, ImageOff } from "lucide-react";
+import api from "../../../lib/api";
 
 function Events() {
   const [events, setEvents] = useState([]);
@@ -9,15 +9,15 @@ function Events() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    axios.get("http://localhost:4005/api/events/all")
-      .then(res => {
-        setEvents(res.data);
-        setLoading(false);
+    api
+      .get("/api/events/all")
+      .then((res) => {
+        setEvents(Array.isArray(res.data) ? res.data : []);
       })
-      .catch(err => {
+      .catch((err) => {
         console.error("Error fetching events:", err);
-        setLoading(false);
-      });
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   if (loading) {
@@ -35,22 +35,23 @@ function Events() {
         <h1 className="text-4xl font-black italic uppercase tracking-tighter">AGORA Events</h1>
         <p className="text-blue-400 font-mono text-xs tracking-widest mt-2 uppercase">Live Society Rounds</p>
       </header>
-      
+
       <div className="grid grid-cols-1 gap-6">
         {events && events.length > 0 ? (
           events.map((event) => (
-            <div key={event._id} className="bg-white/5 border border-white/10 rounded-[30px] p-6 flex flex-col md:flex-row items-center gap-8 hover:border-blue-500/50 transition-all duration-300">
-              
-              {/* Event Poster Container */}
+            <div
+              key={event._id}
+              className="bg-white/5 border border-white/10 rounded-[30px] p-6 flex flex-col md:flex-row items-center gap-8 hover:border-blue-500/50 transition-all duration-300"
+            >
               <div className="w-full md:w-56 h-40 overflow-hidden rounded-3xl border border-white/10 bg-black/20 flex items-center justify-center shrink-0">
                 {event.poster ? (
-                  <img 
-                    src={event.poster} 
-                    className="w-full h-full object-cover" 
-                    alt={event.title} 
-                    onError={(e) => { 
-                      e.target.onerror = null; 
-                      e.target.src = "https://via.placeholder.com/400x225?text=Poster+Error"; 
+                  <img
+                    src={event.poster}
+                    className="w-full h-full object-cover"
+                    alt={event.title}
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.style.display = "none";
                     }}
                   />
                 ) : (
@@ -60,28 +61,31 @@ function Events() {
                   </div>
                 )}
               </div>
-              
-              {/* Event Text Content */}
+
               <div className="flex-1 text-center md:text-left min-w-0">
-                <h2 className="text-2xl font-black uppercase tracking-tight leading-none mb-3">{event.title}</h2>
-                
-                {/* Description Preview: Preserves formatting but limits length for list view */}
+                <h2 className="text-2xl font-black uppercase tracking-tight leading-none mb-3">
+                  {event.title}
+                </h2>
                 <p className="text-gray-400 text-sm mb-4 line-clamp-2 whitespace-pre-wrap italic">
                   {event.description}
                 </p>
-
                 <div className="flex flex-wrap justify-center md:justify-start gap-5">
                   <p className="text-gray-400 text-xs flex items-center gap-2 font-mono uppercase tracking-widest">
                     <MapPin size={14} className="text-blue-500" /> {event.venue || "ABES Engineering College"}
                   </p>
                   <p className="text-blue-400 text-xs font-mono uppercase tracking-widest">
-                    {event.date ? new Date(event.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : "Date TBD"}
+                    {event.date
+                      ? new Date(event.date).toLocaleDateString(undefined, {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : "Date TBD"}
                   </p>
                 </div>
               </div>
 
-              {/* View Button */}
-              <button 
+              <button
                 onClick={() => navigate(`/dashboard/events/${event._id}`)}
                 className="w-full md:w-auto bg-white text-black px-8 py-5 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-blue-500 hover:text-white transition-all active:scale-95 shadow-lg shadow-white/5 flex items-center justify-center gap-2"
               >

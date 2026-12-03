@@ -1,5 +1,4 @@
-import { Sparkle } from 'lucide-react'
-import React,{useState,useEffect} from 'react'
+import React, { useState, useEffect } from 'react';
 import { Plus, Sparkles, MessageSquare, Target, Trophy, Clock, HelpCircle, X, Send, Instagram } from 'lucide-react';
 
 const RibbonItem = ({ faq, index }) => {
@@ -68,7 +67,7 @@ const AgoraFinalFAQ = () => {
   ];
 
   return (
-    <div className="min-h-screen  py-20 px-4 flex flex-col items-center justify-center relative">
+    <div id="contact" className="min-h-screen py-20 px-4 flex flex-col items-center justify-center relative">
       
       {/* Main Layout */}
       <div className="max-w-2xl w-full">
@@ -114,7 +113,7 @@ const AgoraFinalFAQ = () => {
             className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
             onClick={() => setIsModalOpen(false)}
           ></div>
-          <div className="relative   rounded-[2.5rem] p-10 w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-300">
+          <div className="relative bg-white rounded-[2.5rem] p-10 w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-300">
             <button 
               onClick={() => setIsModalOpen(false)}
               className="absolute top-6 right-6 p-2 hover:bg-slate-100 rounded-full transition-colors"
@@ -126,11 +125,11 @@ const AgoraFinalFAQ = () => {
             <p className="text-black mb-8 font-medium">Have a specific doubt? Our board is ready to help.</p>
             
             <div className="space-y-4">
-              <a href="https://wa.me/7017641954" className="flex items-center gap-4 p-4 rounded-2xl bg-green-50 border border-green-100 hover:scale-[1.02] transition-transform">
+              <a href="https://wa.me/7017641954" target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 p-4 rounded-2xl bg-green-50 border border-green-100 hover:scale-[1.02] transition-transform">
                 <div className="bg-green-500 p-2 rounded-lg text-white"><Send size={20} /></div>
                 <span className="font-bold text-green-900 text-sm">WhatsApp Executive Board</span>
               </a>
-              <a href="https://instagram.com/abesec.agora" className="flex items-center gap-4 p-4 rounded-2xl bg-pink-50 border border-pink-100 hover:scale-[1.02] transition-transform">
+              <a href="https://instagram.com/abesec.agora" target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 p-4 rounded-2xl bg-pink-50 border border-pink-100 hover:scale-[1.02] transition-transform">
                 <div className="bg-gradient-to-tr from-yellow-500 to-purple-600 p-2 rounded-lg text-white"><Instagram size={20} /></div>
                 <span className="font-bold text-pink-900 text-sm">DM us on Instagram</span>
               </a>

@@ -1,47 +1,77 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+
+dotenv.config();
+
 import "./models/db.js"; 
 
-// Import Routes
 import eventRoutes from "./routes/event.js"; 
 import authRoutes from "./routes/auth.js";
 import blogRoutes from "./routes/blog.js";
-import adminRoutes from "./routes/admin.js";
+import agoraRoutes from "./routes/agoraRoutes.js"; 
+import adminRoutes from "./routes/admin.js"; 
 import meetingRoutes from "./routes/meeting.js";
-dotenv.config();
+import aiRoutes from "./routes/ai.js";
+import tabbycatRoutes from "./routes/tabbycat.js";
 
 const app = express();
 
-// 1. GLOBAL MIDDLEWARE
+const allowedOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: ["http://localhost:5173", "http://localhost:5174"], 
-  methods: ["GET", "POST", "PUT", "DELETE"], 
-  allowedHeaders: ["Content-Type", "Authorization"], 
-  credentials: true
+  origin: (origin, callback) => {
+    if (
+      !origin ||
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ||
+      allowedOrigins.includes(origin)
+    ) {
+      return callback(null, true);
+    }
+    return callback(new Error("Not allowed by CORS"));
+  },
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  credentials: true,
+  optionsSuccessStatus: 200
 }));
 
-// Payload limits must be defined BEFORE the routes
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-// 2. API ROUTES
-// These must match your frontend axios calls exactly (e.g., /api/events/all)
+app.use("/api/admin", adminRoutes); 
 app.use("/api/auth", authRoutes); 
 app.use("/api/events", eventRoutes); 
 app.use("/api/blogs", blogRoutes);
-app.use("/api/admin", adminRoutes);
+app.use("/api/agora", agoraRoutes); 
 app.use("/api/meetings", meetingRoutes);
+app.use("/api/ai", aiRoutes);
+app.use("/api/tabbycat", tabbycatRoutes);
 
-// 3. 404 CATCH-ALL (Add this to debug route issues)
+app.get("/", (req, res) => {
+  res.send("Agora Backend is Running ");
+});
+
 app.use((req, res) => {
-  console.log(`[404] Attempted access to non-existent route: ${req.originalUrl}`);
-  res.status(404).json({ error: "Route not found. Check your URL or Method." });
+  console.log(`[404 ERROR] ${req.method} request to: ${req.originalUrl}`);
+  res.status(404).json({ 
+    error: "Route not found",
+    path: req.originalUrl,
+    tip: "If you see this, the server received the request but didn't find a matching route."
+  });
+});
+
+app.use((err, req, res, _next) => {
+  console.error("SERVER ERROR:", err.stack);
+  res.status(err.status || 500).json({ 
+    error: err.message || "Internal Server Error" 
+  });
 });
 
 const PORT = process.env.PORT || 4005;
-
 app.listen(PORT, () => {
-    console.log(`🚀 Server running on port ${PORT}`);
-    console.log(`📡 AGORA API: http://localhost:${PORT}/api/events`);
+    console.log(` AGORA Server running on port ${PORT}`);
 });

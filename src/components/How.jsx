@@ -10,7 +10,7 @@ function How() {
         {/* Section Header */}
         <div className='text-center mb-10'>
           <div className='text-3xl sm:text-4xl font-semibold text-white '>
-            <h2 className='text-3xl sm:text:text-4xl fontsemibold text-rose-700 font-serif'>How Agora Works</h2>
+            <h2 className='text-3xl sm:text-4xl font-semibold text-rose-700 font-serif'>How Agora Works</h2>
             <p className='mt-4 text-black font-semibold max-w-2xl mx-auto'> Getting started is simple. Here's what your journey with AGORA looks like </p>
           </div>
 
